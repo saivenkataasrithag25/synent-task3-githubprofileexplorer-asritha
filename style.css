@@ -175,6 +175,87 @@ select {
 }
 
 /* ================================
+   SEARCH HISTORY
+================================ */
+
+.search-history {
+    max-width: 620px;
+    margin: 20px auto 0;
+    text-align: left;
+}
+
+.history-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.history-heading h3 {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.history-heading h3 i {
+    color: var(--primary);
+    margin-right: 6px;
+}
+
+.clear-history-btn {
+    border: none;
+    background: transparent;
+    color: #d64545;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.clear-history-btn:hover {
+    text-decoration: underline;
+}
+
+.history-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+}
+
+.history-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 7px 12px;
+}
+
+.history-search-btn {
+    border: none;
+    background: transparent;
+    color: var(--text);
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.history-search-btn:hover {
+    color: var(--primary);
+}
+
+.remove-history-btn {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12px;
+    cursor: pointer;
+    padding: 2px;
+}
+
+.remove-history-btn:hover {
+    color: #d64545;
+}
+
+/* ================================
    PROFILE SECTION
 ================================ */
 
@@ -449,8 +530,13 @@ select {
 ================================ */
 
 .welcome-state {
+    max-width: 580px;
+    width: fit-content;
+    margin: 20px auto 45px;
+    padding: 35px 30px;
     text-align: center;
-    padding: 40px 15px 65px;
+    background: #ffffff;
+    border-radius: 20px;
 }
 
 .welcome-icon {
@@ -587,5 +673,13 @@ select {
 
     .stat-card p {
         font-size: 10px;
+    }
+
+    .history-heading {
+        align-items: flex-start;
+    }
+
+    .history-item {
+        padding: 7px 10px;
     }
 }

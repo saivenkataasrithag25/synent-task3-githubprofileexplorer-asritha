@@ -32,6 +32,7 @@
 
         <!-- Hero Section -->
         <section class="hero">
+
             <h1>Discover GitHub Profiles</h1>
 
             <p>
@@ -39,6 +40,7 @@
                 statistics and repositories.
             </p>
 
+            <!-- Profile Search -->
             <form id="searchForm" class="search-form">
 
                 <div class="input-wrapper">
@@ -65,6 +67,31 @@
             </form>
 
             <p id="message" class="message" role="status" aria-live="polite"></p>
+
+            <!-- Search History -->
+            <div id="searchHistorySection" class="search-history hidden">
+
+                <div class="history-heading">
+
+                    <h3>
+                        <i class="fas fa-clock-rotate-left"></i>
+                        Recent Searches
+                    </h3>
+
+                    <button
+                        type="button"
+                        id="clearHistoryBtn"
+                        class="clear-history-btn"
+                    >
+                        Clear History
+                    </button>
+
+                </div>
+
+                <div id="searchHistoryList" class="history-list"></div>
+
+            </div>
+
         </section>
 
         <!-- Profile Section -->
@@ -101,6 +128,7 @@
 
                 </div>
 
+                <!-- Profile Details -->
                 <div class="profile-details">
 
                     <p id="location" class="detail-item">
@@ -162,18 +190,21 @@
             <section class="repositories-section">
 
                 <div class="section-heading">
+
                     <h2>
                         <i class="fas fa-code-branch"></i>
                         Public Repositories
                     </h2>
 
                     <p>Explore and filter this user's repositories.</p>
+
                 </div>
 
                 <!-- Repository Search and Filters -->
                 <div class="repository-controls">
 
                     <div class="repo-search-wrapper">
+
                         <i class="fas fa-search"></i>
 
                         <input
@@ -182,16 +213,21 @@
                             placeholder="Search repositories..."
                             aria-label="Search repositories"
                         >
+
                     </div>
 
                     <select id="repoSort" aria-label="Sort repositories">
+
                         <option value="updated">Recently Updated</option>
                         <option value="stars">Most Stars</option>
                         <option value="forks">Most Forks</option>
+
                     </select>
 
                     <select id="languageFilter" aria-label="Filter by language">
+
                         <option value="all">All Languages</option>
+
                     </select>
 
                 </div>
@@ -224,11 +260,13 @@
 
     <!-- Footer -->
     <footer class="footer">
+
         <p>
             Built with <i class="fas fa-heart"></i> using HTML, CSS and JavaScript
         </p>
 
         <p>© <span id="year"></span> GitHub Profile Explorer</p>
+
     </footer>
 
     <script src="script.js"></script>

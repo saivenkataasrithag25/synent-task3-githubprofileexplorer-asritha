@@ -34,14 +34,31 @@ const repoSort = document.getElementById("repoSort");
 const languageFilter = document.getElementById("languageFilter");
 const repoMessage = document.getElementById("repoMessage");
 
+const searchHistorySection =
+    document.getElementById("searchHistorySection");
+
+const searchHistoryList =
+    document.getElementById("searchHistoryList");
+
+const clearHistoryBtn =
+    document.getElementById("clearHistoryBtn");
+
 
 // ================================
 // GLOBAL VARIABLES
 // ================================
 
 let allRepositories = [];
+
 let currentController = null;
+
 let currentSearchId = 0;
+
+const HISTORY_KEY = "githubExplorerHistory";
+
+const MAX_HISTORY = 5;
+
+let searchHistory = [];
 
 
 // ================================
@@ -68,11 +85,168 @@ function showMessage(text, type = "error") {
     message.className = "message";
 
     if (type === "success") {
+
         message.style.color = "var(--success)";
+
     } else {
+
         message.style.color = "#d64545";
+
     }
 }
+
+
+// ================================
+// SEARCH HISTORY
+// ================================
+
+function loadSearchHistory() {
+
+    try {
+
+        const savedHistory =
+            JSON.parse(localStorage.getItem(HISTORY_KEY)) || [];
+
+        if (Array.isArray(savedHistory)) {
+
+            searchHistory = savedHistory
+                .filter(username =>
+                    typeof username === "string" &&
+                    isValidUsername(username)
+                )
+                .slice(0, MAX_HISTORY);
+
+        } else {
+
+            searchHistory = [];
+
+        }
+
+    } catch {
+
+        searchHistory = [];
+
+    }
+
+    renderSearchHistory();
+}
+
+
+function saveSearchHistory(username) {
+
+    searchHistory = searchHistory.filter(
+        item => item.toLowerCase() !== username.toLowerCase()
+    );
+
+    searchHistory.unshift(username);
+
+    searchHistory = searchHistory.slice(0, MAX_HISTORY);
+
+    localStorage.setItem(
+        HISTORY_KEY,
+        JSON.stringify(searchHistory)
+    );
+
+    renderSearchHistory();
+}
+
+
+function renderSearchHistory() {
+
+    searchHistoryList.replaceChildren();
+
+    if (searchHistory.length === 0) {
+
+        searchHistorySection.classList.add("hidden");
+
+        return;
+    }
+
+    searchHistorySection.classList.remove("hidden");
+
+    searchHistory.forEach(username => {
+
+        const historyItem = document.createElement("div");
+
+        historyItem.className = "history-item";
+
+        // Search button
+        const searchHistoryButton = document.createElement("button");
+
+        searchHistoryButton.type = "button";
+
+        searchHistoryButton.className = "history-search-btn";
+
+        searchHistoryButton.textContent = username;
+
+        searchHistoryButton.addEventListener("click", () => {
+
+            usernameInput.value = username;
+
+            searchUser(username);
+
+        });
+
+        // Remove button
+        const removeButton = document.createElement("button");
+
+        removeButton.type = "button";
+
+        removeButton.className = "remove-history-btn";
+
+        removeButton.innerHTML = '<i class="fas fa-times"></i>';
+
+        removeButton.setAttribute(
+            "aria-label",
+            `Remove ${username} from search history`
+        );
+
+        removeButton.addEventListener("click", () => {
+
+            removeSearchHistory(username);
+
+        });
+
+        historyItem.append(
+            searchHistoryButton,
+            removeButton
+        );
+
+        searchHistoryList.appendChild(historyItem);
+
+    });
+}
+
+
+function removeSearchHistory(username) {
+
+    searchHistory = searchHistory.filter(
+        item => item.toLowerCase() !== username.toLowerCase()
+    );
+
+    localStorage.setItem(
+        HISTORY_KEY,
+        JSON.stringify(searchHistory)
+    );
+
+    renderSearchHistory();
+}
+
+
+function clearSearchHistory() {
+
+    searchHistory = [];
+
+    localStorage.removeItem(HISTORY_KEY);
+
+    renderSearchHistory();
+}
+
+
+clearHistoryBtn.addEventListener(
+    "click",
+    clearSearchHistory
+);
 
 
 // ================================
@@ -86,12 +260,16 @@ searchForm.addEventListener("submit", function (event) {
     const username = usernameInput.value.trim();
 
     if (!username) {
+
         showMessage("Please enter a GitHub username.");
+
         return;
     }
 
     if (!isValidUsername(username)) {
+
         showMessage("Please enter a valid GitHub username.");
+
         return;
     }
 
@@ -106,9 +284,11 @@ searchForm.addEventListener("submit", function (event) {
 
 async function searchUser(username) {
 
-    // Cancel an earlier search if it is still running
+    // Cancel previous search
     if (currentController) {
+
         currentController.abort();
+
     }
 
     currentController = new AbortController();
@@ -118,6 +298,7 @@ async function searchUser(username) {
     const searchId = ++currentSearchId;
 
     searchButton.disabled = true;
+
     searchButton.innerHTML =
         '<i class="fas fa-spinner fa-spin"></i> Searching...';
 
@@ -133,38 +314,61 @@ async function searchUser(username) {
         if (searchId !== currentSearchId) return;
 
         if (response.status === 404) {
-            throw new Error("GitHub user not found. Check the username.");
+
+            throw new Error(
+                "GitHub user not found. Check the username."
+            );
+
         }
 
         if (response.status === 403 || response.status === 429) {
+
             throw new Error(
                 "GitHub API rate limit reached. Please try again later."
             );
+
         }
 
         if (!response.ok) {
-            throw new Error("Something went wrong. Please try again.");
+
+            throw new Error(
+                "Something went wrong. Please try again."
+            );
+
         }
 
         const user = await response.json();
 
         if (searchId !== currentSearchId) return;
 
+        // Display profile
         displayProfile(user);
+
+        // Save successful search
+        saveSearchHistory(user.login);
 
         showMessage("Profile loaded successfully!", "success");
 
-        // Reset repository controls for the new user
+        // Reset repository filters
         repoSearch.value = "";
+
         repoSort.value = "updated";
+
         languageFilter.value = "all";
 
-        await fetchRepositories(username, signal, searchId);
+        // Fetch repositories
+        await fetchRepositories(
+            username,
+            signal,
+            searchId
+        );
 
     } catch (error) {
 
         if (error.name === "AbortError") {
+
             return;
+
         }
 
         if (searchId !== currentSearchId) return;
@@ -172,8 +376,11 @@ async function searchUser(username) {
         showMessage(error.message);
 
         if (error.message.includes("not found")) {
+
             profileSection.classList.add("hidden");
+
             welcomeState.classList.remove("hidden");
+
         }
 
     } finally {
@@ -184,6 +391,7 @@ async function searchUser(username) {
 
             searchButton.innerHTML =
                 '<i class="fas fa-search"></i> Search';
+
         }
     }
 }
@@ -197,6 +405,7 @@ function displayProfile(user) {
 
     // Profile picture
     avatar.src = user.avatar_url;
+
     avatar.alt = `${user.login}'s profile picture`;
 
     // Name and username
@@ -204,8 +413,11 @@ function displayProfile(user) {
         user.name || "Name not available";
 
     usernameElement.textContent = "@" + user.login;
+
     usernameElement.href = user.html_url;
+
     usernameElement.target = "_blank";
+
     usernameElement.rel = "noopener noreferrer";
 
     // Bio
@@ -216,6 +428,7 @@ function displayProfile(user) {
     locationElement.replaceChildren();
 
     const locationIcon = document.createElement("i");
+
     locationIcon.className = "fas fa-location-dot";
 
     locationElement.appendChild(locationIcon);
@@ -232,6 +445,7 @@ function displayProfile(user) {
     if (user.company) {
 
         const companyIcon = document.createElement("i");
+
         companyIcon.className = "fas fa-building";
 
         companyDetail.appendChild(companyIcon);
@@ -251,6 +465,8 @@ function displayProfile(user) {
     // Website or blog
     websiteDetail.replaceChildren();
 
+    websiteDetail.removeAttribute("href");
+
     if (user.blog) {
 
         try {
@@ -267,6 +483,7 @@ function displayProfile(user) {
             ) {
 
                 const websiteIcon = document.createElement("i");
+
                 websiteIcon.className = "fas fa-globe";
 
                 websiteDetail.appendChild(websiteIcon);
@@ -307,6 +524,7 @@ function displayProfile(user) {
         if (!Number.isNaN(joinedDate.getTime())) {
 
             const calendarIcon = document.createElement("i");
+
             calendarIcon.className = "fas fa-calendar-days";
 
             joinedDetail.appendChild(calendarIcon);
@@ -337,16 +555,21 @@ function displayProfile(user) {
 
     // GitHub profile link
     githubLink.href = user.html_url;
+
     githubLink.target = "_blank";
+
     githubLink.rel = "noopener noreferrer";
 
     // Statistics
     repos.textContent = user.public_repos;
+
     followers.textContent = user.followers;
+
     following.textContent = user.following;
 
     // Display profile
     profileSection.classList.remove("hidden");
+
     welcomeState.classList.add("hidden");
 }
 
@@ -360,7 +583,9 @@ async function fetchRepositories(username, signal, searchId) {
     allRepositories = [];
 
     repositoryList.replaceChildren();
+
     repoMessage.textContent = "Loading repositories...";
+
     repoMessage.classList.remove("hidden");
 
     try {
@@ -373,13 +598,17 @@ async function fetchRepositories(username, signal, searchId) {
         if (searchId !== currentSearchId) return;
 
         if (response.status === 403 || response.status === 429) {
+
             throw new Error(
                 "GitHub API rate limit reached while loading repositories."
             );
+
         }
 
         if (!response.ok) {
+
             throw new Error("Unable to load repositories.");
+
         }
 
         const repositories = await response.json();
@@ -395,7 +624,9 @@ async function fetchRepositories(username, signal, searchId) {
     } catch (error) {
 
         if (error.name === "AbortError") {
+
             return;
+
         }
 
         if (searchId !== currentSearchId) return;
@@ -403,7 +634,9 @@ async function fetchRepositories(username, signal, searchId) {
         repositoryList.replaceChildren();
 
         repoMessage.textContent = error.message;
+
         repoMessage.classList.remove("hidden");
+
     }
 }
 
@@ -427,6 +660,7 @@ function populateLanguageFilter() {
     const allOption = document.createElement("option");
 
     allOption.value = "all";
+
     allOption.textContent = "All Languages";
 
     languageFilter.appendChild(allOption);
@@ -436,6 +670,7 @@ function populateLanguageFilter() {
         const option = document.createElement("option");
 
         option.value = language;
+
         option.textContent = language;
 
         languageFilter.appendChild(option);
@@ -468,6 +703,7 @@ function displayRepositories(repositories) {
 
         // Repository card
         const card = document.createElement("article");
+
         card.className = "repo-card";
 
         // Repository name
@@ -476,8 +712,11 @@ function displayRepositories(repositories) {
         const link = document.createElement("a");
 
         link.href = repo.html_url;
+
         link.target = "_blank";
+
         link.rel = "noopener noreferrer";
+
         link.textContent = repo.name;
 
         title.appendChild(link);
@@ -490,6 +729,7 @@ function displayRepositories(repositories) {
 
         // Repository details
         const details = document.createElement("div");
+
         details.className = "repo-details";
 
         const language = document.createElement("span");
@@ -601,3 +841,10 @@ languageFilter.addEventListener(
 
 document.getElementById("year").textContent =
     new Date().getFullYear();
+
+
+// ================================
+// LOAD SAVED SEARCH HISTORY
+// ================================
+
+loadSearchHistory();
