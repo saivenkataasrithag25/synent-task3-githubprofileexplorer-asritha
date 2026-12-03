@@ -8,145 +8,132 @@
 
     <title>GitHub Profile Explorer</title>
 
-    <link rel="stylesheet" href="style.css">
-
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
-        rel="stylesheet">
-
     <link rel="stylesheet"
-        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+    <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
 
     <!-- Header -->
-
     <header class="header">
-        <div class="container nav-container">
-
-            <a href="#" class="logo">
+        <div class="header-content">
+            <h2>
                 <i class="fab fa-github"></i>
                 GitHub Explorer
-            </a>
+            </h2>
 
-            <span class="header-label">Developer Search</span>
-
+            <span class="header-tagline">Explore GitHub Profiles</span>
         </div>
     </header>
 
+    <main class="container">
 
-    <!-- Main Section -->
-
-    <main class="container main-container">
-
+        <!-- Hero Section -->
         <section class="hero">
+            <h1>Discover GitHub Profiles</h1>
 
-            <p class="subtitle">EXPLORE THE DEVELOPER COMMUNITY</p>
-
-            <h1>GitHub Profile Explorer</h1>
-
-            <p class="hero-text">
-                Discover GitHub developers, explore their projects
-                and learn about their coding journey.
+            <p>
+                Search for any GitHub user and explore their profile,
+                statistics and repositories.
             </p>
-
-            <!-- Search Form -->
 
             <form id="searchForm" class="search-form">
 
-                <div class="search-box">
-
+                <div class="input-wrapper">
                     <i class="fas fa-search"></i>
 
                     <input
                         type="text"
                         id="usernameInput"
                         placeholder="Enter GitHub username..."
+                        maxlength="39"
                         autocomplete="off"
                         autocapitalize="off"
                         spellcheck="false"
-                        maxlength="39"
-                        pattern="[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?"
-                        title="Enter a valid GitHub username."
-                        aria-label="GitHub username"
                         required
+                        aria-label="GitHub username"
                     >
-
-
                 </div>
 
-                <button type="submit" class="search-btn">
+                <button type="submit" class="search-btn" id="searchButton">
+                    <i class="fas fa-search"></i>
                     Search
                 </button>
 
             </form>
 
             <p id="message" class="message" role="status" aria-live="polite"></p>
-
         </section>
 
-
         <!-- Profile Section -->
-
         <section id="profileSection" class="profile-section hidden">
 
             <div class="profile-card">
 
                 <div class="profile-top">
 
-                    <img id="avatar" src="" alt="Profile picture">
+                    <img
+                        id="avatar"
+                        class="avatar"
+                        src=""
+                        alt="GitHub profile picture"
+                    >
 
                     <div class="profile-info">
 
                         <h2 id="name">Name</h2>
 
-                        <a id="username" href="#" target="_blank">
+                        <a
+                            id="username"
+                            class="username"
+                            href="#"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
                             @username
                         </a>
 
-                        <p id="bio">Bio</p>
+                        <p id="bio" class="bio"></p>
 
                     </div>
 
                 </div>
 
-
-                <!-- Profile Details -->
                 <div class="profile-details">
 
                     <p id="location" class="detail-item">
                         <i class="fas fa-location-dot"></i>
-                        Location
+                        Location not available
                     </p>
 
                     <p id="companyDetail" class="detail-item hidden"></p>
 
-                    <a id="websiteDetail" class="detail-item hidden"
-                    href="#"
-                    target="_blank"
-                    rel="noopener noreferrer">
-                    </a>
+                    <a
+                        id="websiteDetail"
+                        class="detail-item hidden"
+                        href="#"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                    ></a>
 
                     <p id="joinedDetail" class="detail-item hidden"></p>
 
-                    <a id="githubLink"
-                    class="detail-item"
-                    href="#"
-                    target="_blank"
-                    rel="noopener noreferrer">
+                    <a
+                        id="githubLink"
+                        class="detail-item"
+                        href="#"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                    >
                         <i class="fas fa-link"></i>
                         View GitHub Profile
                     </a>
 
                 </div>
 
-
-
                 <!-- Statistics -->
-
                 <div class="stats-grid">
 
                     <div class="stat-card">
@@ -171,58 +158,78 @@
 
             </div>
 
+            <!-- Repository Section -->
+            <section class="repositories-section">
 
-            <!-- Repositories -->
+                <div class="section-heading">
+                    <h2>
+                        <i class="fas fa-code-branch"></i>
+                        Public Repositories
+                    </h2>
 
-            <div class="repositories-section">
+                    <p>Explore and filter this user's repositories.</p>
+                </div>
 
-                <div class="section-header">
+                <!-- Repository Search and Filters -->
+                <div class="repository-controls">
 
-                    <div>
-                        <h2>Public Repositories</h2>
-                        <p>Explore the developer's projects.</p>
+                    <div class="repo-search-wrapper">
+                        <i class="fas fa-search"></i>
+
+                        <input
+                            type="text"
+                            id="repoSearch"
+                            placeholder="Search repositories..."
+                            aria-label="Search repositories"
+                        >
                     </div>
 
+                    <select id="repoSort" aria-label="Sort repositories">
+                        <option value="updated">Recently Updated</option>
+                        <option value="stars">Most Stars</option>
+                        <option value="forks">Most Forks</option>
+                    </select>
+
+                    <select id="languageFilter" aria-label="Filter by language">
+                        <option value="all">All Languages</option>
+                    </select>
+
                 </div>
 
-                <div id="repositoryList" class="repository-grid">
+                <p id="repoMessage" class="repo-message hidden"></p>
 
-                </div>
+                <div id="repositoryList" class="repository-grid"></div>
 
-            </div>
+            </section>
 
         </section>
 
-
-        <!-- Welcome State -->
-
+        <!-- Welcome Section -->
         <section id="welcomeState" class="welcome-state">
 
-            <i class="fab fa-github"></i>
+            <div class="welcome-icon">
+                <i class="fab fa-github"></i>
+            </div>
 
-            <h2>Find Your Favourite Developer</h2>
+            <h2>Start Exploring</h2>
 
             <p>
-                Enter a GitHub username above to explore
-                their profile and repositories.
+                Enter a GitHub username above to discover profile
+                information and public repositories.
             </p>
 
         </section>
 
     </main>
 
-
     <!-- Footer -->
-
     <footer class="footer">
-
         <p>
-            © <span id="year"></span> GitHub Profile Explorer.
-            Built with HTML, CSS and JavaScript.
+            Built with <i class="fas fa-heart"></i> using HTML, CSS and JavaScript
         </p>
 
+        <p>© <span id="year"></span> GitHub Profile Explorer</p>
     </footer>
-
 
     <script src="script.js"></script>
 
