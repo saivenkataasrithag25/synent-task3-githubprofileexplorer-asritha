@@ -4,40 +4,71 @@
 // ======================================
 
 const searchForm = document.getElementById("searchForm");
-
 const usernameInput = document.getElementById("usernameInput");
-
 const message = document.getElementById("message");
-
 const profileSection = document.getElementById("profileSection");
-
 const welcomeState = document.getElementById("welcomeState");
 
 const avatar = document.getElementById("avatar");
-
 const nameElement = document.getElementById("name");
-
 const usernameElement = document.getElementById("username");
-
 const bio = document.getElementById("bio");
-
 const locationElement = document.getElementById("location");
-
 const githubLink = document.getElementById("githubLink");
 
 const repos = document.getElementById("repos");
-
 const followers = document.getElementById("followers");
-
 const following = document.getElementById("following");
 
 const repositoryList = document.getElementById("repositoryList");
-
 const searchButton = searchForm.querySelector("button");
 
 
 // ======================================
-// 2. SEARCH GITHUB USER
+// 2. SEARCH CONTROL VARIABLES
+// ======================================
+
+let currentController = null;
+let currentSearchId = 0;
+
+
+// ======================================
+// 3. VALIDATE GITHUB USERNAME
+// ======================================
+
+function isValidUsername(username) {
+
+    const usernamePattern =
+        /^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,37}[a-zA-Z0-9])?$/;
+
+    return usernamePattern.test(username);
+
+}
+
+
+// ======================================
+// 4. SHOW SEARCH MESSAGE
+// ======================================
+
+function showMessage(text, type = "error") {
+
+    message.textContent = text;
+
+    message.className = "message";
+
+    if (type === "loading") {
+        message.classList.add("loading-message");
+    }
+
+    if (type === "success") {
+        message.classList.add("success-message");
+    }
+
+}
+
+
+// ======================================
+// 5. SEARCH FORM EVENT
 // ======================================
 
 searchForm.addEventListener("submit", async function(event) {
@@ -48,7 +79,21 @@ searchForm.addEventListener("submit", async function(event) {
 
     if (username === "") {
 
-        message.textContent = "Please enter a GitHub username.";
+        showMessage("Please enter a GitHub username.");
+
+        usernameInput.focus();
+
+        return;
+
+    }
+
+    if (!isValidUsername(username)) {
+
+        showMessage(
+            "Please enter a valid GitHub username."
+        );
+
+        usernameInput.focus();
 
         return;
 
@@ -60,12 +105,24 @@ searchForm.addEventListener("submit", async function(event) {
 
 
 // ======================================
-// 3. FETCH USER PROFILE
+// 6. SEARCH GITHUB USER
 // ======================================
 
 async function searchUser(username) {
 
-    message.textContent = "Searching for GitHub user...";
+    // Cancel the previous search if it is still running.
+
+    if (currentController) {
+        currentController.abort();
+    }
+
+    currentController = new AbortController();
+
+    const controller = currentController;
+
+    const searchId = ++currentSearchId;
+
+    showMessage("Searching for GitHub user...", "loading");
 
     profileSection.classList.add("hidden");
 
@@ -75,43 +132,129 @@ async function searchUser(username) {
 
     searchButton.disabled = true;
 
+    searchButton.textContent = "Searching...";
+
     try {
 
         const response = await fetch(
-            `https://api.github.com/users/${encodeURIComponent(username)}`
+            `https://api.github.com/users/${encodeURIComponent(username)}`,
+            {
+                signal: controller.signal,
+                headers: {
+                    Accept: "application/vnd.github+json"
+                }
+            }
         );
+
+        if (searchId !== currentSearchId) {
+            return;
+        }
 
         if (response.status === 404) {
 
-            throw new Error("GitHub user not found. Please check the username.");
+            throw new Error(
+                "GitHub user not found. Please check the username."
+            );
 
         }
 
-        if (response.status === 403) {
+        if (
+            response.status === 403 ||
+            response.status === 429
+        ) {
 
-            throw new Error("GitHub API rate limit reached. Please try again later.");
+            throw new Error(
+                "GitHub API rate limit reached. Please try again later."
+            );
 
         }
 
         if (!response.ok) {
 
-            throw new Error("Unable to fetch GitHub profile.");
+            throw new Error(
+                "Unable to fetch GitHub profile. Please try again."
+            );
 
         }
 
         const userData = await response.json();
 
+        if (searchId !== currentSearchId) {
+            return;
+        }
+
+        // Display profile first.
+
         displayProfile(userData);
 
-        await fetchRepositories(username);
+        // Fetch repositories separately so profile remains visible
+        // even if repository loading fails.
 
-        message.textContent = "";
+        try {
+
+            showMessage(
+                "Profile loaded. Fetching repositories...",
+                "loading"
+            );
+
+            await fetchRepositories(
+                username,
+                controller.signal
+            );
+
+            if (searchId !== currentSearchId) {
+                return;
+            }
+
+            showMessage(
+                "GitHub profile loaded successfully!",
+                "success"
+            );
+
+        }
+
+        catch (error) {
+
+            if (error.name === "AbortError") {
+                return;
+            }
+
+            if (searchId !== currentSearchId) {
+                return;
+            }
+
+            repositoryList.innerHTML =
+                "<p>Unable to load repositories. Please try searching again.</p>";
+
+            showMessage(
+                "Profile loaded, but repositories could not be fetched."
+            );
+
+        }
 
     }
 
     catch (error) {
 
-        message.textContent = error.message;
+        if (error.name === "AbortError") {
+            return;
+        }
+
+        if (searchId !== currentSearchId) {
+            return;
+        }
+
+        if (error instanceof TypeError) {
+
+            showMessage(
+                "Network error. Please check your internet connection."
+            );
+
+        } else {
+
+            showMessage(error.message);
+
+        }
 
         profileSection.classList.add("hidden");
 
@@ -121,7 +264,15 @@ async function searchUser(username) {
 
     finally {
 
-        searchButton.disabled = false;
+        if (searchId === currentSearchId) {
+
+            searchButton.disabled = false;
+
+            searchButton.textContent = "Search";
+
+            currentController = null;
+
+        }
 
     }
 
@@ -129,7 +280,7 @@ async function searchUser(username) {
 
 
 // ======================================
-// 4. DISPLAY USER PROFILE
+// 7. DISPLAY USER PROFILE
 // ======================================
 
 function displayProfile(user) {
@@ -138,15 +289,23 @@ function displayProfile(user) {
 
     avatar.alt = `${user.login}'s profile picture`;
 
-    nameElement.textContent = user.name || "Name not available";
+    nameElement.textContent =
+        user.name || "Name not available";
 
     usernameElement.textContent = "@" + user.login;
 
     usernameElement.href = user.html_url;
 
-    bio.textContent = user.bio || "No bio available.";
+    usernameElement.target = "_blank";
 
-    locationElement.innerHTML = "";
+    usernameElement.rel = "noopener noreferrer";
+
+    bio.textContent =
+        user.bio || "No bio available.";
+
+    // Display location safely.
+
+    locationElement.replaceChildren();
 
     const locationIcon = document.createElement("i");
 
@@ -155,10 +314,16 @@ function displayProfile(user) {
     locationElement.appendChild(locationIcon);
 
     locationElement.appendChild(
-        document.createTextNode(" " + (user.location || "Location not available"))
+        document.createTextNode(
+            " " + (user.location || "Location not available")
+        )
     );
 
     githubLink.href = user.html_url;
+
+    githubLink.target = "_blank";
+
+    githubLink.rel = "noopener noreferrer";
 
     repos.textContent = user.public_repos;
 
@@ -172,20 +337,37 @@ function displayProfile(user) {
 
 
 // ======================================
-// 5. FETCH USER REPOSITORIES
+// 8. FETCH USER REPOSITORIES
 // ======================================
 
-async function fetchRepositories(username) {
+async function fetchRepositories(username, signal) {
 
-    repositoryList.innerHTML = "<p>Loading repositories...</p>";
+    repositoryList.innerHTML =
+        "<p>Loading repositories...</p>";
 
     const response = await fetch(
-        `https://api.github.com/users/${encodeURIComponent(username)}/repos?sort=updated&per_page=100`
+        `https://api.github.com/users/${encodeURIComponent(username)}/repos?sort=updated&per_page=100`,
+        {
+            signal,
+            headers: {
+                Accept: "application/vnd.github+json"
+            }
+        }
     );
+
+    if (response.status === 403 || response.status === 429) {
+
+        throw new Error(
+            "GitHub API rate limit reached."
+        );
+
+    }
 
     if (!response.ok) {
 
-        throw new Error("Unable to fetch repositories.");
+        throw new Error(
+            "Unable to fetch repositories."
+        );
 
     }
 
@@ -197,7 +379,7 @@ async function fetchRepositories(username) {
 
 
 // ======================================
-// 6. DISPLAY REPOSITORIES
+// 9. DISPLAY REPOSITORIES
 // ======================================
 
 function displayRepositories(repositories) {
@@ -233,17 +415,14 @@ function displayRepositories(repositories) {
 
         title.appendChild(link);
 
-
         const description = document.createElement("p");
 
         description.textContent =
             repo.description || "No description available.";
 
-
         const meta = document.createElement("div");
 
         meta.className = "repo-meta";
-
 
         const stars = document.createElement("span");
 
@@ -253,7 +432,6 @@ function displayRepositories(repositories) {
             document.createTextNode(repo.stargazers_count)
         );
 
-
         const forks = document.createElement("span");
 
         forks.innerHTML = '<i class="fas fa-code-fork"></i> ';
@@ -262,11 +440,9 @@ function displayRepositories(repositories) {
             document.createTextNode(repo.forks_count)
         );
 
-
         meta.appendChild(stars);
 
         meta.appendChild(forks);
-
 
         if (repo.language) {
 
@@ -279,7 +455,6 @@ function displayRepositories(repositories) {
             meta.appendChild(language);
 
         }
-
 
         card.appendChild(title);
 
@@ -295,7 +470,7 @@ function displayRepositories(repositories) {
 
 
 // ======================================
-// 7. FOOTER YEAR
+// 10. FOOTER YEAR
 // ======================================
 
 document.getElementById("year").textContent =
