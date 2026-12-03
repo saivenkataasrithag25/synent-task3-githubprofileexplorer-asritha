@@ -14,6 +14,13 @@ const nameElement = document.getElementById("name");
 const usernameElement = document.getElementById("username");
 const bio = document.getElementById("bio");
 const locationElement = document.getElementById("location");
+
+const companyDetail = document.getElementById("companyDetail");
+
+const websiteDetail = document.getElementById("websiteDetail");
+
+const joinedDetail = document.getElementById("joinedDetail");
+
 const githubLink = document.getElementById("githubLink");
 
 const repos = document.getElementById("repos");
@@ -283,32 +290,30 @@ async function searchUser(username) {
 // 7. DISPLAY USER PROFILE
 // ======================================
 
+
 function displayProfile(user) {
 
+    // Profile picture
     avatar.src = user.avatar_url;
-
     avatar.alt = `${user.login}'s profile picture`;
 
+    // Name and username
     nameElement.textContent =
         user.name || "Name not available";
 
     usernameElement.textContent = "@" + user.login;
-
     usernameElement.href = user.html_url;
-
     usernameElement.target = "_blank";
-
     usernameElement.rel = "noopener noreferrer";
 
+    // Bio
     bio.textContent =
         user.bio || "No bio available.";
 
-    // Display location safely.
-
+    // Location
     locationElement.replaceChildren();
 
     const locationIcon = document.createElement("i");
-
     locationIcon.className = "fas fa-location-dot";
 
     locationElement.appendChild(locationIcon);
@@ -319,21 +324,131 @@ function displayProfile(user) {
         )
     );
 
+    // Company
+    companyDetail.replaceChildren();
+
+    if (user.company) {
+
+        const companyIcon = document.createElement("i");
+        companyIcon.className = "fas fa-building";
+
+        companyDetail.appendChild(companyIcon);
+
+        companyDetail.appendChild(
+            document.createTextNode(" " + user.company)
+        );
+
+        companyDetail.classList.remove("hidden");
+
+    } else {
+
+        companyDetail.classList.add("hidden");
+
+    }
+
+    // Website or blog
+    websiteDetail.replaceChildren();
+
+    if (user.blog) {
+
+        try {
+
+            const websiteURL = new URL(
+                user.blog.startsWith("http")
+                    ? user.blog
+                    : `https://${user.blog}`
+            );
+
+            if (
+                websiteURL.protocol === "http:" ||
+                websiteURL.protocol === "https:"
+            ) {
+
+                const websiteIcon = document.createElement("i");
+                websiteIcon.className = "fas fa-globe";
+
+                websiteDetail.appendChild(websiteIcon);
+
+                websiteDetail.appendChild(
+                    document.createTextNode(" " + user.blog)
+                );
+
+                websiteDetail.href = websiteURL.href;
+
+                websiteDetail.classList.remove("hidden");
+
+            } else {
+
+                websiteDetail.classList.add("hidden");
+
+            }
+
+        } catch {
+
+            websiteDetail.classList.add("hidden");
+
+        }
+
+    } else {
+
+        websiteDetail.classList.add("hidden");
+
+    }
+
+    // GitHub account creation date
+    joinedDetail.replaceChildren();
+
+    if (user.created_at) {
+
+        const joinedDate = new Date(user.created_at);
+
+        if (!Number.isNaN(joinedDate.getTime())) {
+
+            const calendarIcon = document.createElement("i");
+            calendarIcon.className = "fas fa-calendar-days";
+
+            joinedDetail.appendChild(calendarIcon);
+
+            joinedDetail.appendChild(
+                document.createTextNode(
+                    " Joined " +
+                    joinedDate.toLocaleDateString("en-US", {
+                        month: "long",
+                        year: "numeric"
+                    })
+                )
+            );
+
+            joinedDetail.classList.remove("hidden");
+
+        } else {
+
+            joinedDetail.classList.add("hidden");
+
+        }
+
+    } else {
+
+        joinedDetail.classList.add("hidden");
+
+    }
+
+    // GitHub profile link
     githubLink.href = user.html_url;
 
     githubLink.target = "_blank";
-
     githubLink.rel = "noopener noreferrer";
 
+    // Statistics
     repos.textContent = user.public_repos;
-
     followers.textContent = user.followers;
-
     following.textContent = user.following;
 
+    // Display profile
     profileSection.classList.remove("hidden");
 
 }
+
 
 
 // ======================================

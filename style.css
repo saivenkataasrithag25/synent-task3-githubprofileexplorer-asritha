@@ -520,3 +520,42 @@ a {
     opacity: 0.6;
     cursor: not-allowed;
 }
+
+
+/* ======================================
+   ENHANCED PROFILE DETAILS
+====================================== */
+
+.profile-details .detail-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--muted);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+    max-width: 100%;
+}
+
+.profile-details .detail-item i {
+    color: var(--primary);
+    flex-shrink: 0;
+}
+
+.profile-details a.detail-item {
+    color: var(--primary);
+    transition: color 0.3s ease;
+}
+
+.profile-details a.detail-item:hover {
+    color: var(--primary-hover);
+    text-decoration: underline;
+}
+
+@media (max-width: 600px) {
+
+    .profile-details {
+        flex-direction: column;
+        gap: 13px;
+    }
+
+}
