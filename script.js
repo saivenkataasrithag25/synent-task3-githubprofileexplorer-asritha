@@ -1,39 +1,49 @@
 
-// ================================
-// DOM ELEMENTS
-// ================================
+// ==========================================
+// GitHub Profile Explorer
+// ==========================================
 
+// Search elements
 const searchForm = document.getElementById("searchForm");
 const usernameInput = document.getElementById("usernameInput");
-const searchButton = document.getElementById("searchButton");
+const searchButton = document.querySelector(".search-btn");
 const message = document.getElementById("message");
 
+// Profile elements
 const profileSection = document.getElementById("profileSection");
-const welcomeState = document.getElementById("welcomeState");
-
 const avatar = document.getElementById("avatar");
 const nameElement = document.getElementById("name");
 const usernameElement = document.getElementById("username");
 const bio = document.getElementById("bio");
-
 const locationElement = document.getElementById("location");
+const githubLink = document.getElementById("githubLink");
+
 const companyDetail = document.getElementById("companyDetail");
 const websiteDetail = document.getElementById("websiteDetail");
 const joinedDetail = document.getElementById("joinedDetail");
 
-const githubLink = document.getElementById("githubLink");
+// Statistics
+const reposElement = document.getElementById("repos");
+const followersElement = document.getElementById("followers");
+const followingElement = document.getElementById("following");
 
-const repos = document.getElementById("repos");
-const followers = document.getElementById("followers");
-const following = document.getElementById("following");
-
+// Repository elements
 const repositoryList = document.getElementById("repositoryList");
 
-const repoSearch = document.getElementById("repoSearch");
-const repoSort = document.getElementById("repoSort");
-const languageFilter = document.getElementById("languageFilter");
-const repoMessage = document.getElementById("repoMessage");
+// Support common IDs for repository controls
+const repositorySearch =
+    document.getElementById("repoSearch") ||
+    document.getElementById("repositorySearch");
 
+const sortSelect =
+    document.getElementById("sortSelect") ||
+    document.getElementById("sortRepositories");
+
+const languageFilter =
+    document.getElementById("languageFilter") ||
+    document.getElementById("languageSelect");
+
+// Search history elements
 const searchHistorySection =
     document.getElementById("searchHistorySection");
 
@@ -43,269 +53,116 @@ const searchHistoryList =
 const clearHistoryBtn =
     document.getElementById("clearHistoryBtn");
 
+// Theme element
+const themeToggle = document.getElementById("themeToggle");
 
-// ================================
-// GLOBAL VARIABLES
-// ================================
+// Welcome section
+const welcomeState = document.getElementById("welcomeState");
 
-let allRepositories = [];
+// Footer
+const yearElement = document.getElementById("year");
 
-let currentController = null;
 
-let currentSearchId = 0;
+// ==========================================
+// Application Variables
+// ==========================================
 
 const HISTORY_KEY = "githubExplorerHistory";
-
+const THEME_KEY = "githubExplorerTheme";
 const MAX_HISTORY = 5;
 
 let searchHistory = [];
+let repositories = [];
+let currentSearchController = null;
+let currentSearchId = 0;
 
 
-// ================================
-// USERNAME VALIDATION
-// ================================
-
-function isValidUsername(username) {
-
-    const usernamePattern =
-        /^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,37}[a-zA-Z0-9])?$/;
-
-    return usernamePattern.test(username);
-}
-
-
-// ================================
-// MESSAGE DISPLAY
-// ================================
+// ==========================================
+// Message Handling
+// ==========================================
 
 function showMessage(text, type = "error") {
+    if (!message) return;
 
     message.textContent = text;
+    message.className = `message ${type}`;
+}
 
+function clearMessage() {
+    if (!message) return;
+
+    message.textContent = "";
     message.className = "message";
-
-    if (type === "success") {
-
-        message.style.color = "var(--success)";
-
-    } else {
-
-        message.style.color = "#d64545";
-
-    }
 }
 
 
-// ================================
-// SEARCH HISTORY
-// ================================
+// ==========================================
+// Username Validation
+// ==========================================
 
-function loadSearchHistory() {
+function isValidUsername(username) {
+    const usernamePattern = /^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,37}[a-zA-Z0-9])?$/;
 
-    try {
+    return (
+        username.length >= 1 &&
+        username.length <= 39 &&
+        usernamePattern.test(username) &&
+        !username.includes("--")
+    );
+}
 
-        const savedHistory =
-            JSON.parse(localStorage.getItem(HISTORY_KEY)) || [];
 
-        if (Array.isArray(savedHistory)) {
+// ==========================================
+// Search Form
+// ==========================================
 
-            searchHistory = savedHistory
-                .filter(username =>
-                    typeof username === "string" &&
-                    isValidUsername(username)
-                )
-                .slice(0, MAX_HISTORY);
+if (searchForm) {
+    searchForm.addEventListener("submit", function (event) {
+        event.preventDefault();
 
-        } else {
+        const username = usernameInput.value.trim();
 
-            searchHistory = [];
+        clearMessage();
 
+        if (!username) {
+            showMessage("Please enter a GitHub username.");
+            usernameInput.focus();
+            return;
         }
 
-    } catch {
+        if (!isValidUsername(username)) {
+            showMessage("Please enter a valid GitHub username.");
+            usernameInput.focus();
+            return;
+        }
 
-        searchHistory = [];
-
-    }
-
-    renderSearchHistory();
-}
-
-
-function saveSearchHistory(username) {
-
-    searchHistory = searchHistory.filter(
-        item => item.toLowerCase() !== username.toLowerCase()
-    );
-
-    searchHistory.unshift(username);
-
-    searchHistory = searchHistory.slice(0, MAX_HISTORY);
-
-    localStorage.setItem(
-        HISTORY_KEY,
-        JSON.stringify(searchHistory)
-    );
-
-    renderSearchHistory();
-}
-
-
-function renderSearchHistory() {
-
-    searchHistoryList.replaceChildren();
-
-    if (searchHistory.length === 0) {
-
-        searchHistorySection.classList.add("hidden");
-
-        return;
-    }
-
-    searchHistorySection.classList.remove("hidden");
-
-    searchHistory.forEach(username => {
-
-        const historyItem = document.createElement("div");
-
-        historyItem.className = "history-item";
-
-        // Search button
-        const searchHistoryButton = document.createElement("button");
-
-        searchHistoryButton.type = "button";
-
-        searchHistoryButton.className = "history-search-btn";
-
-        searchHistoryButton.textContent = username;
-
-        searchHistoryButton.addEventListener("click", () => {
-
-            usernameInput.value = username;
-
-            searchUser(username);
-
-        });
-
-        // Remove button
-        const removeButton = document.createElement("button");
-
-        removeButton.type = "button";
-
-        removeButton.className = "remove-history-btn";
-
-        removeButton.innerHTML = '<i class="fas fa-times"></i>';
-
-        removeButton.setAttribute(
-            "aria-label",
-            `Remove ${username} from search history`
-        );
-
-        removeButton.addEventListener("click", () => {
-
-            removeSearchHistory(username);
-
-        });
-
-        historyItem.append(
-            searchHistoryButton,
-            removeButton
-        );
-
-        searchHistoryList.appendChild(historyItem);
-
+        searchUser(username);
     });
 }
 
 
-function removeSearchHistory(username) {
-
-    searchHistory = searchHistory.filter(
-        item => item.toLowerCase() !== username.toLowerCase()
-    );
-
-    localStorage.setItem(
-        HISTORY_KEY,
-        JSON.stringify(searchHistory)
-    );
-
-    renderSearchHistory();
-}
-
-
-function clearSearchHistory() {
-
-    searchHistory = [];
-
-    localStorage.removeItem(HISTORY_KEY);
-
-    renderSearchHistory();
-}
-
-
-clearHistoryBtn.addEventListener(
-    "click",
-    clearSearchHistory
-);
-
-
-// ================================
-// SEARCH FORM
-// ================================
-
-searchForm.addEventListener("submit", function (event) {
-
-    event.preventDefault();
-
-    const username = usernameInput.value.trim();
-
-    if (!username) {
-
-        showMessage("Please enter a GitHub username.");
-
-        return;
-    }
-
-    if (!isValidUsername(username)) {
-
-        showMessage("Please enter a valid GitHub username.");
-
-        return;
-    }
-
-    searchUser(username);
-
-});
-
-
-// ================================
-// SEARCH GITHUB USER
-// ================================
+// ==========================================
+// Search GitHub User
+// ==========================================
 
 async function searchUser(username) {
-
-    // Cancel previous search
-    if (currentController) {
-
-        currentController.abort();
-
+    if (currentSearchController) {
+        currentSearchController.abort();
     }
 
-    currentController = new AbortController();
+    currentSearchController = new AbortController();
 
-    const signal = currentController.signal;
-
+    const signal = currentSearchController.signal;
     const searchId = ++currentSearchId;
 
-    searchButton.disabled = true;
+    if (searchButton) {
+        searchButton.disabled = true;
+        searchButton.textContent = "Searching...";
+    }
 
-    searchButton.innerHTML =
-        '<i class="fas fa-spinner fa-spin"></i> Searching...';
-
-    showMessage("Searching for GitHub profile...", "success");
+    clearMessage();
 
     try {
-
         const response = await fetch(
             `https://api.github.com/users/${encodeURIComponent(username)}`,
             { signal }
@@ -314,537 +171,630 @@ async function searchUser(username) {
         if (searchId !== currentSearchId) return;
 
         if (response.status === 404) {
-
-            throw new Error(
-                "GitHub user not found. Check the username."
-            );
-
+            showMessage("GitHub user not found. Please check the username.");
+            return;
         }
 
         if (response.status === 403 || response.status === 429) {
-
-            throw new Error(
-                "GitHub API rate limit reached. Please try again later."
-            );
-
+            showMessage("GitHub API rate limit reached. Please try again later.");
+            return;
         }
 
         if (!response.ok) {
-
-            throw new Error(
-                "Something went wrong. Please try again."
-            );
-
+            throw new Error("Unable to fetch GitHub profile.");
         }
 
         const user = await response.json();
 
         if (searchId !== currentSearchId) return;
 
-        // Display profile
         displayProfile(user);
-
-        // Save successful search
         saveSearchHistory(user.login);
 
-        showMessage("Profile loaded successfully!", "success");
+        // Fetch repositories separately.
+        // The profile remains visible even if repository loading fails.
+        try {
+            const repoResponse = await fetch(
+                `https://api.github.com/users/${encodeURIComponent(user.login)}/repos?sort=updated&per_page=100`,
+                { signal }
+            );
 
-        // Reset repository filters
-        repoSearch.value = "";
+            if (searchId !== currentSearchId) return;
 
-        repoSort.value = "updated";
+            if (repoResponse.status === 403 || repoResponse.status === 429) {
+                showRepositoryMessage(
+                    "Repository API rate limit reached. Please try again later."
+                );
+                return;
+            }
 
-        languageFilter.value = "all";
+            if (!repoResponse.ok) {
+                throw new Error("Unable to load repositories.");
+            }
 
-        // Fetch repositories
-        await fetchRepositories(
-            username,
-            signal,
-            searchId
-        );
+            repositories = await repoResponse.json();
+
+            if (searchId !== currentSearchId) return;
+
+            populateLanguageFilter();
+            displayRepositories();
+
+        } catch (error) {
+            if (error.name === "AbortError") return;
+
+            showRepositoryMessage(
+                "Profile loaded, but repositories could not be loaded."
+            );
+        }
 
     } catch (error) {
+        if (error.name === "AbortError") return;
 
-        if (error.name === "AbortError") {
-
-            return;
-
-        }
-
-        if (searchId !== currentSearchId) return;
-
-        showMessage(error.message);
-
-        if (error.message.includes("not found")) {
-
-            profileSection.classList.add("hidden");
-
-            welcomeState.classList.remove("hidden");
-
-        }
+        showMessage("Network error. Please check your internet connection.");
 
     } finally {
-
-        if (searchId === currentSearchId) {
-
+        if (searchId === currentSearchId && searchButton) {
             searchButton.disabled = false;
-
-            searchButton.innerHTML =
-                '<i class="fas fa-search"></i> Search';
-
+            searchButton.textContent = "Search";
         }
     }
 }
 
 
-// ================================
-// DISPLAY USER PROFILE
-// ================================
+// ==========================================
+// Display User Profile
+// ==========================================
 
 function displayProfile(user) {
+    if (welcomeState) {
+        welcomeState.classList.add("hidden");
+    }
 
-    // Profile picture
+    if (profileSection) {
+        profileSection.classList.remove("hidden");
+    }
+
     avatar.src = user.avatar_url;
-
     avatar.alt = `${user.login}'s profile picture`;
 
-    // Name and username
-    nameElement.textContent =
-        user.name || "Name not available";
+    nameElement.textContent = user.name || "Name not available";
 
     usernameElement.textContent = "@" + user.login;
-
     usernameElement.href = user.html_url;
-
     usernameElement.target = "_blank";
-
     usernameElement.rel = "noopener noreferrer";
 
-    // Bio
-    bio.textContent =
-        user.bio || "No bio available.";
+    bio.textContent = user.bio || "No bio available.";
 
     // Location
     locationElement.replaceChildren();
 
     const locationIcon = document.createElement("i");
-
     locationIcon.className = "fas fa-location-dot";
 
-    locationElement.appendChild(locationIcon);
-
-    locationElement.appendChild(
-        document.createTextNode(
-            " " + (user.location || "Location not available")
-        )
+    locationElement.append(
+        locationIcon,
+        document.createTextNode(" " + (user.location || "Location not available"))
     );
 
     // Company
-    companyDetail.replaceChildren();
+    if (companyDetail) {
+        companyDetail.replaceChildren();
 
-    if (user.company) {
+        if (user.company) {
+            const companyIcon = document.createElement("i");
+            companyIcon.className = "fas fa-building";
 
-        const companyIcon = document.createElement("i");
-
-        companyIcon.className = "fas fa-building";
-
-        companyDetail.appendChild(companyIcon);
-
-        companyDetail.appendChild(
-            document.createTextNode(" " + user.company)
-        );
-
-        companyDetail.classList.remove("hidden");
-
-    } else {
-
-        companyDetail.classList.add("hidden");
-
-    }
-
-    // Website or blog
-    websiteDetail.replaceChildren();
-
-    websiteDetail.removeAttribute("href");
-
-    if (user.blog) {
-
-        try {
-
-            const websiteURL = new URL(
-                user.blog.startsWith("http")
-                    ? user.blog
-                    : `https://${user.blog}`
+            companyDetail.append(
+                companyIcon,
+                document.createTextNode(" " + user.company)
             );
 
-            if (
-                websiteURL.protocol === "http:" ||
-                websiteURL.protocol === "https:"
-            ) {
-
-                const websiteIcon = document.createElement("i");
-
-                websiteIcon.className = "fas fa-globe";
-
-                websiteDetail.appendChild(websiteIcon);
-
-                websiteDetail.appendChild(
-                    document.createTextNode(" " + user.blog)
-                );
-
-                websiteDetail.href = websiteURL.href;
-
-                websiteDetail.classList.remove("hidden");
-
-            } else {
-
-                websiteDetail.classList.add("hidden");
-
-            }
-
-        } catch {
-
-            websiteDetail.classList.add("hidden");
-
+            companyDetail.classList.remove("hidden");
+        } else {
+            companyDetail.classList.add("hidden");
         }
-
-    } else {
-
-        websiteDetail.classList.add("hidden");
-
     }
 
-    // GitHub account creation date
-    joinedDetail.replaceChildren();
+    // Website / Blog
+    if (websiteDetail) {
+        websiteDetail.replaceChildren();
 
-    if (user.created_at) {
+        const website = user.blog?.trim();
 
-        const joinedDate = new Date(user.created_at);
+        if (website) {
+            let websiteUrl = website;
 
-        if (!Number.isNaN(joinedDate.getTime())) {
+            if (!/^https?:\/\//i.test(websiteUrl)) {
+                websiteUrl = "https://" + websiteUrl;
+            }
 
-            const calendarIcon = document.createElement("i");
+            try {
+                const parsedUrl = new URL(websiteUrl);
 
-            calendarIcon.className = "fas fa-calendar-days";
+                if (
+                    parsedUrl.protocol === "http:" ||
+                    parsedUrl.protocol === "https:"
+                ) {
+                    const websiteIcon = document.createElement("i");
+                    websiteIcon.className = "fas fa-link";
 
-            joinedDetail.appendChild(calendarIcon);
+                    websiteDetail.href = parsedUrl.href;
+                    websiteDetail.target = "_blank";
+                    websiteDetail.rel = "noopener noreferrer";
 
-            joinedDetail.appendChild(
-                document.createTextNode(
-                    " Joined " +
-                    joinedDate.toLocaleDateString("en-US", {
-                        month: "long",
-                        year: "numeric"
-                    })
-                )
+                    websiteDetail.append(
+                        websiteIcon,
+                        document.createTextNode(" " + website)
+                    );
+
+                    websiteDetail.classList.remove("hidden");
+                } else {
+                    websiteDetail.classList.add("hidden");
+                }
+            } catch {
+                websiteDetail.classList.add("hidden");
+            }
+        } else {
+            websiteDetail.classList.add("hidden");
+        }
+    }
+
+    // Account creation date
+    if (joinedDetail) {
+        joinedDetail.replaceChildren();
+
+        if (user.created_at) {
+            const joinedDate = new Date(user.created_at);
+
+            const dateText = joinedDate.toLocaleDateString("en-US", {
+                month: "long",
+                year: "numeric"
+            });
+
+            const joinedIcon = document.createElement("i");
+            joinedIcon.className = "fas fa-calendar";
+
+            joinedDetail.append(
+                joinedIcon,
+                document.createTextNode(" Joined " + dateText)
             );
 
             joinedDetail.classList.remove("hidden");
-
         } else {
-
             joinedDetail.classList.add("hidden");
-
         }
-
-    } else {
-
-        joinedDetail.classList.add("hidden");
-
     }
 
     // GitHub profile link
     githubLink.href = user.html_url;
-
     githubLink.target = "_blank";
-
     githubLink.rel = "noopener noreferrer";
 
     // Statistics
-    repos.textContent = user.public_repos;
+    reposElement.textContent = user.public_repos;
+    followersElement.textContent = user.followers;
+    followingElement.textContent = user.following;
 
-    followers.textContent = user.followers;
+    clearMessage();
 
-    following.textContent = user.following;
+    // Clear previous repository data
+    repositories = [];
 
-    // Display profile
-    profileSection.classList.remove("hidden");
-
-    welcomeState.classList.add("hidden");
-}
-
-
-// ================================
-// FETCH USER REPOSITORIES
-// ================================
-
-async function fetchRepositories(username, signal, searchId) {
-
-    allRepositories = [];
-
-    repositoryList.replaceChildren();
-
-    repoMessage.textContent = "Loading repositories...";
-
-    repoMessage.classList.remove("hidden");
-
-    try {
-
-        const response = await fetch(
-            `https://api.github.com/users/${encodeURIComponent(username)}/repos?sort=updated&per_page=100`,
-            { signal }
-        );
-
-        if (searchId !== currentSearchId) return;
-
-        if (response.status === 403 || response.status === 429) {
-
-            throw new Error(
-                "GitHub API rate limit reached while loading repositories."
-            );
-
-        }
-
-        if (!response.ok) {
-
-            throw new Error("Unable to load repositories.");
-
-        }
-
-        const repositories = await response.json();
-
-        if (searchId !== currentSearchId) return;
-
-        allRepositories = repositories;
-
-        populateLanguageFilter();
-
-        filterAndSortRepositories();
-
-    } catch (error) {
-
-        if (error.name === "AbortError") {
-
-            return;
-
-        }
-
-        if (searchId !== currentSearchId) return;
-
+    if (repositoryList) {
         repositoryList.replaceChildren();
+    }
 
-        repoMessage.textContent = error.message;
+    if (languageFilter) {
+        languageFilter.innerHTML = '<option value="all">All Languages</option>';
+    }
 
-        repoMessage.classList.remove("hidden");
-
+    if (repositorySearch) {
+        repositorySearch.value = "";
     }
 }
 
 
-// ================================
-// POPULATE LANGUAGE FILTER
-// ================================
+// ==========================================
+// Repository Message
+// ==========================================
+
+function showRepositoryMessage(text) {
+    if (!repositoryList) return;
+
+    repositoryList.replaceChildren();
+
+    const messageElement = document.createElement("p");
+    messageElement.className = "no-repositories";
+    messageElement.textContent = text;
+
+    repositoryList.appendChild(messageElement);
+}
+
+
+// ==========================================
+// Populate Language Filter
+// ==========================================
 
 function populateLanguageFilter() {
+    if (!languageFilter) return;
+
+    languageFilter.innerHTML = '<option value="all">All Languages</option>';
 
     const languages = [
         ...new Set(
-            allRepositories
+            repositories
                 .map(repo => repo.language)
-                .filter(Boolean)
+                .filter(language => language)
         )
     ].sort();
 
-    languageFilter.replaceChildren();
-
-    const allOption = document.createElement("option");
-
-    allOption.value = "all";
-
-    allOption.textContent = "All Languages";
-
-    languageFilter.appendChild(allOption);
-
     languages.forEach(language => {
-
         const option = document.createElement("option");
 
         option.value = language;
-
         option.textContent = language;
 
         languageFilter.appendChild(option);
-
     });
 }
 
 
-// ================================
-// DISPLAY REPOSITORIES
-// ================================
+// ==========================================
+// Display Repositories
+// ==========================================
 
-function displayRepositories(repositories) {
+function displayRepositories() {
+    if (!repositoryList) return;
 
     repositoryList.replaceChildren();
 
-    repoMessage.classList.add("hidden");
+    let filteredRepositories = [...repositories];
 
-    if (repositories.length === 0) {
+    // Search repositories by name or description
+    if (repositorySearch) {
+        const searchText = repositorySearch.value
+            .trim()
+            .toLowerCase();
 
-        repoMessage.textContent =
-            "No repositories match your search.";
+        if (searchText) {
+            filteredRepositories = filteredRepositories.filter(repo =>
+                repo.name.toLowerCase().includes(searchText) ||
+                (repo.description || "").toLowerCase().includes(searchText)
+            );
+        }
+    }
 
-        repoMessage.classList.remove("hidden");
+    // Filter by programming language
+    if (languageFilter) {
+        const selectedLanguage = languageFilter.value;
 
+        if (selectedLanguage !== "all") {
+            filteredRepositories = filteredRepositories.filter(
+                repo => repo.language === selectedLanguage
+            );
+        }
+    }
+
+    // Sorting
+    if (sortSelect) {
+        const sortValue = sortSelect.value;
+
+        if (
+            sortValue === "stars" ||
+            sortValue === "most-stars"
+        ) {
+            filteredRepositories.sort(
+                (a, b) => b.stargazers_count - a.stargazers_count
+            );
+
+        } else if (
+            sortValue === "forks" ||
+            sortValue === "most-forks"
+        ) {
+            filteredRepositories.sort(
+                (a, b) => b.forks_count - a.forks_count
+            );
+
+        } else {
+            filteredRepositories.sort(
+                (a, b) =>
+                    new Date(b.updated_at) - new Date(a.updated_at)
+            );
+        }
+    }
+
+    if (filteredRepositories.length === 0) {
+        const emptyMessage = document.createElement("p");
+
+        emptyMessage.className = "no-repositories";
+        emptyMessage.textContent = repositories.length === 0
+            ? "This user has no public repositories."
+            : "No repositories match your search.";
+
+        repositoryList.appendChild(emptyMessage);
         return;
     }
 
-    repositories.forEach(repo => {
+    filteredRepositories.forEach(repo => {
+        const repoCard = document.createElement("div");
+        repoCard.className = "repo-card";
 
-        // Repository card
-        const card = document.createElement("article");
+        const repoTitle = document.createElement("h3");
+        const repoLink = document.createElement("a");
 
-        card.className = "repo-card";
+        repoLink.href = repo.html_url;
+        repoLink.target = "_blank";
+        repoLink.rel = "noopener noreferrer";
+        repoLink.textContent = repo.name;
 
-        // Repository name
-        const title = document.createElement("h3");
+        repoTitle.appendChild(repoLink);
 
-        const link = document.createElement("a");
-
-        link.href = repo.html_url;
-
-        link.target = "_blank";
-
-        link.rel = "noopener noreferrer";
-
-        link.textContent = repo.name;
-
-        title.appendChild(link);
-
-        // Repository description
-        const description = document.createElement("p");
-
-        description.textContent =
+        const repoDescription = document.createElement("p");
+        repoDescription.className = "repo-description";
+        repoDescription.textContent =
             repo.description || "No description available.";
 
-        // Repository details
-        const details = document.createElement("div");
+        const repoInfo = document.createElement("div");
+        repoInfo.className = "repo-info";
 
-        details.className = "repo-details";
-
-        const language = document.createElement("span");
-
-        language.textContent =
-            repo.language || "No language";
+        if (repo.language) {
+            const language = document.createElement("span");
+            language.innerHTML = '<i class="fas fa-circle"></i> ';
+            language.appendChild(
+                document.createTextNode(repo.language)
+            );
+            repoInfo.appendChild(language);
+        }
 
         const stars = document.createElement("span");
-
-        stars.textContent =
-            `★ ${repo.stargazers_count}`;
+        stars.innerHTML = '<i class="fas fa-star"></i> ';
+        stars.appendChild(
+            document.createTextNode(repo.stargazers_count)
+        );
 
         const forks = document.createElement("span");
+        forks.innerHTML = '<i class="fas fa-code-branch"></i> ';
+        forks.appendChild(
+            document.createTextNode(repo.forks_count)
+        );
 
-        forks.textContent =
-            `⑂ ${repo.forks_count}`;
+        repoInfo.append(stars, forks);
 
-        details.append(language, stars, forks);
+        repoCard.append(
+            repoTitle,
+            repoDescription,
+            repoInfo
+        );
 
-        card.append(title, description, details);
-
-        repositoryList.appendChild(card);
-
+        repositoryList.appendChild(repoCard);
     });
 }
 
 
-// ================================
-// FILTER AND SORT REPOSITORIES
-// ================================
+// ==========================================
+// Repository Search and Filter Events
+// ==========================================
 
-function filterAndSortRepositories() {
+if (repositorySearch) {
+    repositorySearch.addEventListener("input", displayRepositories);
+}
 
-    const searchText =
-        repoSearch.value.trim().toLowerCase();
+if (sortSelect) {
+    sortSelect.addEventListener("change", displayRepositories);
+}
 
-    const selectedLanguage =
-        languageFilter.value;
+if (languageFilter) {
+    languageFilter.addEventListener("change", displayRepositories);
+}
 
-    const sortOption =
-        repoSort.value;
 
-    // Filter repositories
-    let filteredRepositories = allRepositories.filter(repo => {
+// ==========================================
+// Search History
+// ==========================================
 
-        const matchesSearch =
-            repo.name.toLowerCase().includes(searchText) ||
-            (repo.description || "").toLowerCase().includes(searchText);
+function loadSearchHistory() {
+    try {
+        const savedHistory = localStorage.getItem(HISTORY_KEY);
+        const parsedHistory = savedHistory
+            ? JSON.parse(savedHistory)
+            : [];
 
-        const matchesLanguage =
-            selectedLanguage === "all" ||
-            repo.language === selectedLanguage;
+        searchHistory = Array.isArray(parsedHistory)
+            ? parsedHistory.filter(item => typeof item === "string")
+            : [];
 
-        return matchesSearch && matchesLanguage;
+        searchHistory = searchHistory.slice(0, MAX_HISTORY);
 
-    });
-
-    // Sort repositories
-    if (sortOption === "stars") {
-
-        filteredRepositories.sort(
-            (a, b) =>
-                b.stargazers_count - a.stargazers_count
-        );
-
-    } else if (sortOption === "forks") {
-
-        filteredRepositories.sort(
-            (a, b) =>
-                b.forks_count - a.forks_count
-        );
-
-    } else {
-
-        filteredRepositories.sort(
-            (a, b) =>
-                new Date(b.updated_at) - new Date(a.updated_at)
-        );
-
+    } catch {
+        searchHistory = [];
     }
 
-    displayRepositories(filteredRepositories);
+    renderSearchHistory();
 }
 
 
-// ================================
-// REPOSITORY CONTROL EVENTS
-// ================================
+function saveSearchHistory(username) {
+    searchHistory = searchHistory.filter(
+        item => item.toLowerCase() !== username.toLowerCase()
+    );
 
-repoSearch.addEventListener(
-    "input",
-    filterAndSortRepositories
-);
+    searchHistory.unshift(username);
 
-repoSort.addEventListener(
-    "change",
-    filterAndSortRepositories
-);
+    searchHistory = searchHistory.slice(0, MAX_HISTORY);
 
-languageFilter.addEventListener(
-    "change",
-    filterAndSortRepositories
-);
+    try {
+        localStorage.setItem(
+            HISTORY_KEY,
+            JSON.stringify(searchHistory)
+        );
+    } catch {
+        // The app continues to work if browser storage is unavailable.
+    }
 
-
-// ================================
-// FOOTER YEAR
-// ================================
-
-document.getElementById("year").textContent =
-    new Date().getFullYear();
+    renderSearchHistory();
+}
 
 
-// ================================
-// LOAD SAVED SEARCH HISTORY
-// ================================
+function renderSearchHistory() {
+    if (!searchHistorySection || !searchHistoryList) return;
+
+    searchHistoryList.replaceChildren();
+
+    if (searchHistory.length === 0) {
+        searchHistorySection.classList.add("hidden");
+        return;
+    }
+
+    searchHistorySection.classList.remove("hidden");
+
+    searchHistory.forEach(username => {
+        const historyItem = document.createElement("div");
+        historyItem.className = "history-item";
+
+        const searchHistoryButton = document.createElement("button");
+        searchHistoryButton.type = "button";
+        searchHistoryButton.className = "history-search-btn";
+        searchHistoryButton.textContent = username;
+
+        searchHistoryButton.addEventListener("click", () => {
+            usernameInput.value = username;
+            searchUser(username);
+        });
+
+        const removeButton = document.createElement("button");
+        removeButton.type = "button";
+        removeButton.className = "remove-history-btn";
+        removeButton.textContent = "×";
+        removeButton.setAttribute(
+            "aria-label",
+            `Remove ${username} from search history`
+        );
+
+        removeButton.addEventListener("click", () => {
+            removeSearchHistory(username);
+        });
+
+        historyItem.append(
+            searchHistoryButton,
+            removeButton
+        );
+
+        searchHistoryList.appendChild(historyItem);
+    });
+}
+
+
+function removeSearchHistory(username) {
+    searchHistory = searchHistory.filter(
+        item => item.toLowerCase() !== username.toLowerCase()
+    );
+
+    try {
+        localStorage.setItem(
+            HISTORY_KEY,
+            JSON.stringify(searchHistory)
+        );
+    } catch {
+        // Continue without saving if storage is unavailable.
+    }
+
+    renderSearchHistory();
+}
+
+
+function clearSearchHistory() {
+    searchHistory = [];
+
+    try {
+        localStorage.removeItem(HISTORY_KEY);
+    } catch {
+        // Continue if browser storage is unavailable.
+    }
+
+    renderSearchHistory();
+}
+
+
+if (clearHistoryBtn) {
+    clearHistoryBtn.addEventListener("click", clearSearchHistory);
+}
+
+
+// ==========================================
+// Dark Mode / Light Mode
+// ==========================================
+
+function applyTheme(theme) {
+    const isDark = theme === "dark";
+
+    document.body.classList.toggle("dark-theme", isDark);
+
+    if (themeToggle) {
+        const icon = themeToggle.querySelector("i");
+
+        if (icon) {
+            icon.className = isDark
+                ? "fas fa-sun"
+                : "fas fa-moon";
+        }
+
+        themeToggle.setAttribute(
+            "aria-label",
+            isDark ? "Switch to light mode" : "Switch to dark mode"
+        );
+
+        themeToggle.title = isDark
+            ? "Switch to light mode"
+            : "Switch to dark mode";
+    }
+
+    try {
+        localStorage.setItem(
+            THEME_KEY,
+            isDark ? "dark" : "light"
+        );
+    } catch {
+        // Theme still works for the current page.
+    }
+}
+
+
+function loadTheme() {
+    let savedTheme = "light";
+
+    try {
+        savedTheme = localStorage.getItem(THEME_KEY) || "light";
+    } catch {
+        savedTheme = "light";
+    }
+
+    applyTheme(savedTheme === "dark" ? "dark" : "light");
+}
+
+
+if (themeToggle) {
+    themeToggle.addEventListener("click", () => {
+        const isDarkMode =
+            document.body.classList.contains("dark-theme");
+
+        applyTheme(isDarkMode ? "light" : "dark");
+    });
+}
+
+
+// ==========================================
+// Footer Year
+// ==========================================
+
+if (yearElement) {
+    yearElement.textContent = new Date().getFullYear();
+}
+
+
+// ==========================================
+// Initialize Application
+// ==========================================
 
 loadSearchHistory();
+loadTheme();

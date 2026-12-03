@@ -15,6 +15,20 @@
     --shadow: 0 8px 30px rgba(40, 40, 80, 0.07);
 }
 
+/* DARK THEME */
+
+body.dark-theme {
+    --primary: #938aff;
+    --primary-hover: #aaa3ff;
+    --background: #171821;
+    --surface: #222430;
+    --text: #f1f1f7;
+    --muted: #aaaabb;
+    --border: #37394a;
+    --success: #4bd69a;
+    --shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
+}
+
 * {
     margin: 0;
     padding: 0;
@@ -682,4 +696,81 @@ select {
     .history-item {
         padding: 7px 10px;
     }
+}
+
+/* ================================
+   THEME TOGGLE
+================================ */
+
+.header-actions {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+}
+
+.theme-toggle {
+    width: 40px;
+    height: 40px;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    background: var(--background);
+    color: var(--text);
+    font-size: 16px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: 0.3s ease;
+}
+
+.theme-toggle:hover {
+    background: var(--primary);
+    color: #ffffff;
+    transform: rotate(15deg);
+}
+
+body,
+.header,
+.profile-card,
+.stat-card,
+.repo-card,
+.footer,
+.input-wrapper,
+.repository-controls select,
+.repo-search-wrapper,
+.history-item,
+.welcome-state {
+    transition: background-color 0.3s ease,
+                color 0.3s ease,
+                border-color 0.3s ease;
+}
+
+@media (max-width: 480px) {
+    .header-actions {
+        gap: 10px;
+    }
+
+    .header-tagline {
+        display: none;
+    }
+}
+
+/* Welcome Section - Dark Theme */
+body.dark-theme .welcome-state {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+}
+
+body.dark-theme .welcome-state h2 {
+    color: var(--text);
+}
+
+body.dark-theme .welcome-state p {
+    color: var(--muted);
+}
+
+body.dark-theme .welcome-state .welcome-icon {
+    color: var(--primary);
 }
